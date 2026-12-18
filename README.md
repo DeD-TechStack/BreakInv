@@ -1,44 +1,44 @@
 # 📈 BreakInv
 
-Aplicação desktop desenvolvida em **Java + JavaFX** para **controle, análise e acompanhamento de investimentos**, com persistência local em **SQLite** e integração com serviços externos para complementar **cotações, benchmarks, indicadores e histórico de ativos**.
+Aplicação desktop em **Java + JavaFX** para **controle, análise e acompanhamento de investimentos**, com persistência local em **SQLite** e integração com a **BRAPI** (cotações e histórico de ativos) e com o **Banco Central do Brasil** (CDI, SELIC e IPCA).
+
+Versão atual: **0.5.0**.
 
 ---
 
-## 📌 Visão Geral
+## 📌 Visão geral
 
-O **BreakInv** é um sistema desktop voltado para a **organização da carteira de investimentos**, permitindo registrar ativos, acompanhar movimentações, visualizar a evolução patrimonial e analisar a performance do portfólio em uma interface local.
+O BreakInv organiza a carteira de investimentos em uma interface desktop: cadastro de ativos, movimentações, evolução patrimonial e análise de desempenho.
 
-A proposta do projeto é funcionar de forma **local-first**, com banco embarcado em **SQLite**, sem depender de um backend dedicado para o fluxo principal da aplicação. As integrações externas entram como complemento analítico, enriquecendo a experiência com dados de mercado e comparativos.
+A proposta é ser **local-first**: os dados ficam em um banco **SQLite** embarcado, sem backend próprio. As integrações externas só complementam a análise com dados de mercado e benchmarks; o uso principal não depende delas.
 
 ---
 
 ## ✨ Principais recursos
 
 - Dashboard com visão consolidada da carteira
-- KPIs de patrimônio, lucro/prejuízo e acompanhamento patrimonial
-- Snapshot diário para evolução da carteira ao longo do tempo
-- Extrato de movimentações com visão consolidada por período
+- KPIs de patrimônio, lucro/prejuízo e evolução patrimonial
+- Snapshots diários para acompanhar a carteira ao longo do tempo
+- Extrato de investimentos com movimentações por período
 - Análise de diversificação do portfólio
 - Simulação de cenários de investimento
-- Ranking de ativos com destaques de desempenho
-- Página de **Análise de Ativos** com consulta de ticker, indicadores e histórico
-- Configuração de token para integrações externas
-- Persistência local automática com **SQLite**
-- Interface desktop com navegação por páginas e foco em visualização de dados
+- Ranking de ativos por desempenho
+- Análise de Ativo: consulta de ticker, indicadores e histórico de preços
+- Cadastro de tipos de investimento, com categoria, liquidez, índice de referência e, para ativos de bolsa, ticker, quantidade e preço de compra
+- Configuração do token da BRAPI, com teste de conexão, atualização automática de cotações ao abrir o app e escolha do intervalo conforme o plano
+- Atualização dos benchmarks CDI, SELIC e IPCA com um clique
+- Tela de boas-vindas na primeira execução, com a carteira vazia
 
 ---
 
-## 🧱 Tecnologias utilizadas
+## 🧱 Tecnologias
 
-- **Java 21**
-- **JavaFX**
+- **Java 21** e **JavaFX 21.0.10**
 - **Maven**
-- **SQLite**
-- **SQLite JDBC**
-- **OkHttp**
-- **Gson**
-- **Ikonli**
-- **CSS**
+- **SQLite** (`sqlite-jdbc`)
+- **OkHttp** e **Gson** para as chamadas HTTP
+- **Ikonli** (ícones Feather)
+- **CSS** próprio para o tema da interface
 - **JUnit 5**
 
 ---
@@ -47,178 +47,133 @@ A proposta do projeto é funcionar de forma **local-first**, com banco embarcado
 
 ```text
 BreakInv/
+├── .github/workflows/release.yml   # Build e publicação dos instaladores por tag
+├── docs/release.md                 # Guia de release e instalação
+├── packaging/                      # Ícones e recursos dos instaladores (Windows e Linux)
+├── scripts/gen_icons.py            # Geração dos ícones a partir do SVG
 ├── src/
 │   ├── main/
 │   │   ├── java/com/daniel/
-│   │   │   ├── core/                    # Domínio, contratos e regras de negócio
-│   │   │   ├── infrastructure/          # APIs, persistência e configurações
-│   │   │   ├── main/                    # Inicialização da aplicação
-│   │   │   └── presentation/            # Telas, componentes e navegação
-│   │   └── resources/
-│   │       └── styles/                  # Estilos visuais da aplicação
-│   └── test/
-│       └── java/com/daniel/             # Testes automatizados
-├── pom.xml
-└── README.md
-````
+│   │   │   ├── core/               # Domínio, contratos e regras de negócio
+│   │   │   ├── infrastructure/     # APIs (BRAPI, BCB), persistência SQLite e configuração
+│   │   │   ├── main/               # Inicialização da aplicação (App)
+│   │   │   └── presentation/       # Shell, páginas, componentes e view models
+│   │   └── resources/              # Estilos (app.css) e ícone
+│   └── test/java/com/daniel/       # Testes automatizados
+├── LICENSE
+└── pom.xml
+```
 
 ---
 
 ## 🖥️ Páginas da aplicação
 
-| Página              | Descrição                                                      |
-| ------------------- | -------------------------------------------------------------- |
-| `Dashboard`         | Visão geral da carteira com KPIs, gráficos e comparativos      |
-| `Asset Analysis`    | Consulta de ticker, métricas de mercado e histórico de preços  |
-| `Ranking`           | Destaques de ativos com base em desempenho                     |
-| `Extrato / Reports` | Histórico e consolidação de movimentações e resultados         |
-| `Diversificação`    | Distribuição patrimonial e leitura da concentração da carteira |
-| `Simulação`         | Projeção de cenários para apoio à tomada de decisão            |
-| `Investment Types`  | Organização dos tipos/categorias de investimento               |
-| `Configurações`     | Ajustes da aplicação e configuração de integrações             |
+A navegação fica em uma barra lateral.
+
+| Item do menu | Descrição |
+| --- | --- |
+| Dashboard | Visão geral da carteira com KPIs, gráficos e comparativos |
+| Carteira | Cadastro dos tipos de investimento (página "Cadastrar Investimento") |
+| Diversificação | Distribuição patrimonial e concentração da carteira |
+| Análise | Consulta de ticker, métricas de mercado e histórico de preços |
+| Ranking | Destaques de ativos por desempenho |
+| Simulação | Projeção de cenários |
+| Extrato | Histórico e consolidação de movimentações e resultados |
+| Configurações | Token da BRAPI, intervalo de atualização, benchmarks do BCB e tela de boas-vindas |
 
 ---
 
 ## 🌐 Integrações externas
 
-O BreakInv utiliza integrações externas para enriquecer a análise local da carteira.
-
 ### BRAPI
 
-Utilizada para apoiar a consulta de:
-
-* cotações de ativos
-* dados de mercado
-* histórico de preços
-* comparativos e informações usadas em análises da aplicação
+Fornece cotações, dados de mercado e histórico de preços. Exige um token gratuito, obtido em [brapi.dev](https://brapi.dev/) e informado em **Configurações**. Sem token, o app usa o preço de compra como referência para as cotações.
 
 ### Banco Central do Brasil (BCB)
 
-Utilizado para consulta de indicadores econômicos e benchmarks que ajudam na leitura de desempenho e comparação da carteira.
-
-> O funcionamento principal da aplicação continua centrado na persistência local. As integrações externas complementam a análise, mas não substituem a base local do sistema.
+A API pública do BCB fornece as séries de CDI, SELIC e IPCA, usadas como benchmarks. O app converte as taxas para base anual e guarda o último valor em cache local.
 
 ---
 
 ## 💾 Persistência de dados
 
-A aplicação utiliza **SQLite** como banco local e cria automaticamente a base de dados ao iniciar o sistema.
-
-Arquivo gerado localmente:
+O banco SQLite é criado automaticamente na primeira execução, em:
 
 ```text
-breakinv.db
+<pasta do usuário>/BreakInv/breakinv.db
 ```
 
-Entre os dados persistidos pela aplicação, estão:
-
-* investimentos cadastrados
-* movimentações
-* snapshots patrimoniais
-* configurações da aplicação
-
-Isso torna o projeto adequado para uso local, estudo de arquitetura desktop e construção de portfólio técnico com persistência embarcada.
+Ele guarda os investimentos cadastrados, as transações, os fluxos entre investimentos, os snapshots de caixa e de investimentos e as configurações do app (token, intervalo de atualização e últimas taxas do BCB). Nenhum dado da carteira é enviado a servidores externos; as únicas chamadas de rede são as consultas à BRAPI e ao BCB.
 
 ---
 
 ## 📦 Download e instalação
 
-Baixe o instalador oficial na página de **Releases** deste repositório.
-Para instruções de instalação, verificação de checksums SHA256 e informações sobre o aviso do Windows SmartScreen, consulte o [Guia de Release](docs/release.md).
+Os instaladores ficam na página de **Releases** do repositório:
+
+| Plataforma | Arquivo |
+| --- | --- |
+| Windows 10/11 (x64) | `BreakInv-<versão>-windows-x64.msi` |
+| Linux Debian/Ubuntu (amd64) | `BreakInv-<versão>-linux-amd64.deb` |
+
+Cada release traz o arquivo `.sha256` de cada instalador. O instalador do Windows não é assinado, então o SmartScreen pode exibir um aviso na primeira execução. O passo a passo está no [guia de release](docs/release.md).
 
 ---
 
-## ⚙️ Como executar o projeto
+## ⚙️ Como executar a partir do código
 
 ### Pré-requisitos
 
-Antes de iniciar, tenha instalado:
+- **JDK 21**
+- **Maven**
 
-* **JDK 21**
-* **Maven**
-
-### Executar em ambiente de desenvolvimento
+### Desenvolvimento
 
 ```bash
 mvn clean javafx:run
 ```
 
-A aplicação será iniciada localmente com interface desktop JavaFX.
-
-### Rodar os testes
+### Testes
 
 ```bash
 mvn test
 ```
 
-### Gerar build do projeto
+### Build
 
 ```bash
 mvn clean package
 ```
 
-Os artefatos gerados ficarão em:
-
-```text
-target/
-```
+O `package` gera um JAR único com as dependências em `target/` (`breakinv-<versão>.jar`).
 
 ---
 
-## 🧭 Funcionamento da aplicação
+## 🚀 Releases
 
-O BreakInv segue uma proposta de aplicação desktop com foco em uso local:
-
-* a interface é construída com **JavaFX**
-* os dados da carteira ficam persistidos em **SQLite**
-* a aplicação sobe localmente e prepara o banco automaticamente
-* o usuário navega pelas páginas dentro de uma shell principal com sidebar
-* os dados externos são consumidos apenas para enriquecer indicadores, comparativos e análises
-
----
-
-## 📊 O que a aplicação permite analisar
-
-Com o BreakInv, o usuário pode acompanhar:
-
-* evolução do patrimônio
-* lucro ou prejuízo consolidado
-* movimentações da carteira
-* distribuição entre categorias
-* concentração patrimonial
-* comparação com benchmarks
-* comportamento histórico de ativos consultados
-* apoio visual para entender performance e composição do portfólio
+Os instaladores são gerados pelo GitHub Actions quando uma tag no formato `vX.Y.Z` é enviada: o workflow compila o JAR, monta um runtime com `jlink`, empacota com `jpackage` (MSI no Windows, DEB no Linux), calcula os checksums SHA256 e publica tudo na release.
 
 ---
 
 ## 🧠 Objetivo do projeto
 
-Este projeto foi desenvolvido com foco em:
+Projeto de portfólio, voltado a:
 
-* prática de desenvolvimento desktop com **JavaFX**
-* organização em camadas
-* persistência local com **SQLite**
-* consumo de APIs com **OkHttp** e **Gson**
-* modelagem de regras de negócio no contexto de investimentos
-* construção de interface rica em dados, gráficos e indicadores
-* composição de portfólio com uma aplicação Java completa
+- desenvolvimento desktop com **JavaFX**
+- organização em camadas (domínio, infraestrutura, apresentação)
+- persistência local com **SQLite**
+- consumo de APIs com **OkHttp** e **Gson**
+- regras de negócio do contexto de investimentos
+- interface rica em dados, gráficos e indicadores
 
 ---
 
-## 📌 Status do projeto
+## 📌 Status
 
-O **BreakInv** está em evolução contínua, com foco em:
-
-* refinamento visual
-* melhoria da experiência de uso
-* evolução das análises da carteira
-* expansão das integrações e leituras de mercado
-* amadurecimento da arquitetura desktop do projeto
+O BreakInv está em evolução contínua, com foco em refinamento visual, melhoria da experiência de uso, evolução das análises da carteira e das integrações de mercado.
 
 ---
 
 ## 📄 Licença
 
-Este projeto está licenciado sob a **MIT License**.
-Consulte o arquivo `LICENSE` para mais detalhes.
+Licenciado sob a **MIT License**. Veja o arquivo `LICENSE`.
