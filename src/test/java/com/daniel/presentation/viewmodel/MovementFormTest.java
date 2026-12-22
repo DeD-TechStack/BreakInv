@@ -9,6 +9,11 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -136,5 +141,87 @@ class MovementFormTest {
         MovementForm f = MovementForm.deposit();
         f.setAmountText("1");
         assertEquals("date", assertThrows(LedgerException.class, f::build).field());
+    }
+
+    // ── typed numbers: a dot every three digits is a thousands separator ────
+
+    private static final String NOT_A_NUMBER = "Digite só números, como 1.234,56.";
+
+    /** Every movement that writes typed money to the ledger, each reduced to the value it would write. */
+    private static Map<String, Function<String, String>> writers() {
+        Map<String, Function<String, String>> writers = new LinkedHashMap<>();
+        writers.put("deposit", text -> amount(MovementForm.deposit(), text));
+        writers.put("withdrawal", text -> amount(MovementForm.withdrawal(), text));
+        writers.put("buy by value", text -> amount(MovementForm.buy(7L, PositionMode.VALUE), text));
+        writers.put("sell by value", text -> amount(MovementForm.sell(7L, PositionMode.VALUE), text));
+        writers.put("cash adjustment", text -> {
+            MovementForm f = MovementForm.adjustCash();
+            f.setClassification(AdjustmentClassification.CORRECTION);
+            f.setReason("conferência");
+            return amount(f, text);
+        });
+        writers.put("buy price", text -> price(MovementForm.buy(7L, PositionMode.QUANTITY), text));
+        writers.put("sell price", text -> price(MovementForm.sell(7L, PositionMode.QUANTITY), text));
+        writers.put("opening cost", text -> {
+            try {
+                return MovementFormAccess.parse(text).toPlainString();
+            } catch (LedgerException e) {
+                return e.field() + ": " + e.getMessage();
+            }
+        });
+        return writers;
+    }
+
+    private static String amount(MovementForm f, String text) {
+        f.setDate(D);
+        f.setAmountText(text);
+        try {
+            return String.valueOf(f.build().amountCents());
+        } catch (LedgerException e) {
+            return e.field() + ": " + e.getMessage();
+        }
+    }
+
+    private static String price(MovementForm f, String text) {
+        f.setDate(D);
+        f.setQuantityText("1");
+        f.setPriceText(text);
+        try {
+            return f.build().unitPrice().toPlainString();
+        } catch (LedgerException e) {
+            return e.field() + ": " + e.getMessage();
+        }
+    }
+
+    @Test
+    void thousandsDot_isNeverReadAsADecimalMark() {
+        List<String> wrong = new ArrayList<>();
+        writers().forEach((name, write) -> {
+            String expected = name.endsWith("price") || name.equals("opening cost") ? "1500" : "150000";
+            String got = write.apply("1.500");
+            if (!got.equals(expected)) wrong.add(name + " -> " + got + ", expected " + expected);
+        });
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void refusedText_raisesTheFieldErrorInsteadOfWritingAnotherNumber() {
+        List<String> wrong = new ArrayList<>();
+        writers().forEach((name, write) -> {
+            String field = name.endsWith("price") ? "unitPrice" : "amount";
+            for (String text : List.of("1,234.56", "1.234.56", "0.500", "1e3", "+5", "12,", "12 50")) {
+                String got = write.apply(text);
+                if (!got.equals(field + ": " + NOT_A_NUMBER)) wrong.add(name + " '" + text + "' -> " + got);
+            }
+        });
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void price_keepsEveryTypedDecimalPlace_andCurrencyMarkAloneIsEmpty() {
+        assertEquals("20.005", price(MovementForm.buy(7L, PositionMode.QUANTITY), "R$ 20,005"));
+        assertEquals("1500.125", price(MovementForm.buy(7L, PositionMode.QUANTITY), "1.500,125"));
+        assertEquals("unitPrice: informe o preço unitário", price(MovementForm.buy(7L, PositionMode.QUANTITY), "R$"));
+        assertEquals("amount: informe o valor", amount(MovementForm.deposit(), "R$\u00a0"));
     }
 }

@@ -1,5 +1,6 @@
 package com.daniel.presentation.view.util;
 
+import com.daniel.core.util.Money;
 import com.daniel.presentation.view.components.ToastHost;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -187,10 +188,6 @@ public final class Dialogs {
     }
 
     private static long parseToCents(String input) {
-        String s = input.replace("R$", "").trim();
-        if (s.contains(",") && s.contains(".")) s = s.replace(".", "").replace(",", ".");
-        else if (s.contains(",")) s = s.replace(",", ".");
-        double v = Double.parseDouble(s);
-        return Math.round(v * 100.0);
+        return Money.textToCentsOrZero(input);
     }
 }

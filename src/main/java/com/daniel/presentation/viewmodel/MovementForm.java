@@ -5,6 +5,7 @@ import com.daniel.core.domain.ledger.LedgerException;
 import com.daniel.core.domain.ledger.MovementKind;
 import com.daniel.core.domain.ledger.MovementRequest;
 import com.daniel.core.domain.ledger.PositionMode;
+import com.daniel.core.util.Money;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -183,16 +184,15 @@ public final class MovementForm {
         }
     }
 
-    /** Accepts "1.234,56", "1234.56", "R$ 20,005"; keeps every typed decimal place. */
+    /** Typed money as read by {@link Money#parseDecimalOrNull}; keeps every typed decimal place. */
     static BigDecimal parseDecimal(String text, String field, String emptyMessage) {
-        String s = text == null ? "" : text.replace("R$", "").replace("\u00A0", "").replace(" ", "").trim();
-        if (s.isEmpty()) throw new LedgerException(field, emptyMessage);
-        if (s.contains(",") && s.contains(".")) s = s.replace(".", "").replace(",", ".");
-        else if (s.contains(",")) s = s.replace(",", ".");
+        BigDecimal value;
         try {
-            return new BigDecimal(s);
+            value = Money.parseDecimalOrNull(text);
         } catch (NumberFormatException e) {
             throw new LedgerException(field, "Digite só números, como 1.234,56."); // R2-19
         }
+        if (value == null) throw new LedgerException(field, emptyMessage);
+        return value;
     }
 }

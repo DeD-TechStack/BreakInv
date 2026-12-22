@@ -9,8 +9,9 @@ import java.math.BigDecimal;
 
 /**
  * Converts the simulation page's raw texts into validated {@link SimulationParameters}.
- * Money texts use the existing {@link Money} parser (cents); percentage texts accept
- * comma or dot and become fractions ({@code "12,5"} → {@code 0.125}). Errors name the field.
+ * Money texts use the existing {@link Money} parser (cents); percentage texts take a comma or
+ * dot as decimal mark, never as thousands, and become fractions ({@code "12,5"} → {@code 0.125}).
+ * Errors name the field.
  * No JavaFX, no network.
  */
 public final class SimulationForm {
@@ -81,7 +82,7 @@ public final class SimulationForm {
     private static BigDecimal percentToFraction(String text, String field) {
         if (text == null || text.isBlank()) throw new IllegalArgumentException(field + " ausente.");
         try {
-            return new BigDecimal(text.trim().replace("%", "").replace(',', '.')).movePointLeft(2);
+            return Money.parseRate(text).movePointLeft(2);
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(field + " inválida: " + text.trim());
         }

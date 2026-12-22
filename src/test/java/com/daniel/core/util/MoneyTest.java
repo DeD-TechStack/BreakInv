@@ -2,9 +2,96 @@ package com.daniel.core.util;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class MoneyTest {
+
+    // ===== one grammar for typed money =====
+
+    private static final String NBSP = "\u00a0";
+
+    private static final List<String> REFUSED = List.of(
+            "1,234.56", "0.500", "1.234.56", "1.23,45", "1234.567", "1500.500", "1.5000",
+            "1,2,3", "12,", ",50", ".5", "-", "R", "--5", "R$R$5", "-R$ -5",
+            "1 500", "12 50", "1" + NBSP + "500",
+            "1e3", "0x10", "NaN", "+5", "abc",
+            "\u0661\u0665\u0660\u0660", "\uff11\uff12,50");
+
+    @Test
+    void typedMoney_acceptedFormsKeepTheirOrderOfMagnitude() {
+        var table = Map.ofEntries(
+                Map.entry("1.500", 150_000L),
+                Map.entry("12.500", 1_250_000L),
+                Map.entry("1.500,00", 150_000L),
+                Map.entry("1.234,56", 123_456L),
+                Map.entry("1.000.000", 100_000_000L),
+                Map.entry("1500", 150_000L),
+                Map.entry("1500.5", 150_050L),
+                Map.entry("12.50", 1_250L),
+                Map.entry("-1.500", -150_000L),
+                Map.entry("R$ -1.500", -150_000L),
+                Map.entry("-R$ 1.500", -150_000L),
+                Map.entry("- R$" + NBSP + "1.500", -150_000L),
+                Map.entry("R$ 1.500", 150_000L),
+                Map.entry("R$" + NBSP + "1.500", 150_000L),
+                Map.entry(NBSP + "1.500" + NBSP, 150_000L),
+                Map.entry("  R$1.500  ", 150_000L),
+                Map.entry("1,234", 123L),
+                Map.entry("1,005", 101L));
+        List<String> wrong = new ArrayList<>();
+        table.forEach((text, cents) -> {
+            String got = centsOrError(text);
+            if (!got.equals(String.valueOf(cents))) wrong.add("'" + text + "' -> " + got + ", expected " + cents);
+        });
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void typedMoney_anyOtherFormIsRefused() {
+        List<String> accepted = new ArrayList<>();
+        for (String text : REFUSED) {
+            String got = centsOrError(text);
+            if (!got.equals("NumberFormatException")) accepted.add("'" + text + "' -> " + got);
+        }
+        assertEquals(List.of(), accepted);
+    }
+
+    @Test
+    void safe_everyRefusedForm_throwsIllegalArgumentException() {
+        List<String> accepted = new ArrayList<>();
+        for (String text : REFUSED) {
+            try {
+                accepted.add("'" + text + "' -> " + Money.textToCentsSafe(text));
+            } catch (IllegalArgumentException expected) {
+                // refused
+            }
+        }
+        assertEquals(List.of(), accepted);
+    }
+
+    @Test
+    void blur_showsThousandsAsThousandsAndLeavesRefusedTextAsTyped() {
+        List<String> wrong = new ArrayList<>();
+        String expected = Money.centsToCurrencyText(150_000L);
+        if (!expected.equals(Money.reformatOnBlur("1.500"))) wrong.add("1.500 -> " + Money.reformatOnBlur("1.500"));
+        for (String text : REFUSED) {
+            String shown = Money.reformatOnBlur(text);
+            if (!text.equals(shown)) wrong.add("'" + text + "' -> " + shown);
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    private static String centsOrError(String text) {
+        try {
+            return String.valueOf(Money.textToCentsOrZero(text));
+        } catch (RuntimeException e) {
+            return e.getClass().getSimpleName();
+        }
+    }
 
     @Test
     void editableFilter_acceptsTheCurrencyTextUsedWhenReopeningScenarios() {

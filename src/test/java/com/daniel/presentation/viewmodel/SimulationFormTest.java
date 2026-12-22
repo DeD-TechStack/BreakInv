@@ -6,8 +6,10 @@ import com.daniel.core.domain.entity.SimulationParameters.Kind;
 import com.daniel.core.domain.entity.SimulationParameters.RateSnapshot;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -88,6 +90,49 @@ class SimulationFormTest {
         IllegalArgumentException benchmark = assertThrows(IllegalArgumentException.class,
                 () -> SimulationForm.benchmark("100", 12, "DÓLAR", "100", snapshot()));
         assertTrue(benchmark.getMessage().contains("Benchmark"), benchmark.getMessage());
+    }
+
+    @Test
+    void moneyTexts_readTheThousandsDot_andRefuseTheUsForm() {
+        assertAll(
+                () -> assertEquals(150_000L, SimulationForm.fixedRate("1.500", 12, "10").capitalCents()),
+                () -> assertEquals(150_000L, SimulationForm.stock("X", "1.500", "1", "", "", 0.0, "manual", null).purchasePriceCents()),
+                () -> assertEquals(150_000L, SimulationForm.stock("X", "10", "1", "1.500", "", 0.0, "manual", null).currentPriceCents()),
+                () -> assertEquals(150_000L, SimulationForm.stock("X", "10", "1", "", "1.500", 0.0, "manual", null).dividendPerShareCents()),
+                () -> assertRefused("Valor inicial", () -> SimulationForm.fixedRate("1,234.56", 12, "10")),
+                () -> assertRefused("Preço de compra", () -> SimulationForm.stock("X", "1,234.56", "1", "", "", 0.0, "manual", null)),
+                () -> assertRefused("Preço atual", () -> SimulationForm.stock("X", "10", "1", "1,234.56", "", 0.0, "manual", null)),
+                () -> assertRefused("Dividendos", () -> SimulationForm.stock("X", "10", "1", "", "1,234.56", 0.0, "manual", null)));
+    }
+
+    @Test
+    void rates_acceptCommaDotAndPercentSign() {
+        assertAll(
+                () -> assertRate("0.1375", "13,75"),
+                () -> assertRate("0.1375", "13.75"),
+                () -> assertRate("1.1", "110%"),
+                () -> assertRate("-0.015", "-1,5"),
+                () -> assertRate("0.01005", " 1,005% "));
+    }
+
+    @Test
+    void rates_haveNoThousandsForm_andRefuseAnythingElse() {
+        assertAll(List.of("1.100", "13.750", "1.500,00", "1,2,3", "12,", ",5", "1e2", "%", "10%%", "%10", "1%0", "+5", "R$ 10", "1 0")
+                .stream().<Executable>map(text -> () -> assertAll(
+                        () -> assertRefused("Taxa anual", () -> SimulationForm.fixedRate("100", 12, text)),
+                        () -> assertRefused("Percentual do benchmark", () -> SimulationForm.benchmark("100", 12, "CDI", text, snapshot())),
+                        () -> assertRefused("Taxa fixa", () -> SimulationForm.hybrid("100", 12, text, "4")),
+                        () -> assertRefused("Taxa do índice", () -> SimulationForm.hybrid("100", 12, "4", text)))));
+    }
+
+    private static void assertRate(String fraction, String text) {
+        BigDecimal rate = assertDoesNotThrow(() -> SimulationForm.fixedRate("100", 12, text).annualRate(), text);
+        assertEquals(0, new BigDecimal(fraction).compareTo(rate), text + " -> " + rate);
+    }
+
+    private static void assertRefused(String field, Executable read) {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, read, field);
+        assertTrue(e.getMessage().startsWith(field), e.getMessage());
     }
 
     @Test
