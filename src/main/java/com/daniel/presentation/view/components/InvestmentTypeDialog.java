@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Pattern;
 
 public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.InvestmentTypeData> {
 
@@ -39,6 +40,8 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
         RentabilityMode(String display) { this.display = display; }
         public String getDisplay() { return display; }
     }
+
+    private static final Pattern WHOLE_QUANTITY = Pattern.compile("[0-9]+|[1-9][0-9]{0,2}(\\.[0-9]{3})+");
 
     private final TextField nameField = new TextField();
     private final ComboBox<CategoryEnum> categoryCombo = new ComboBox<>();
@@ -540,18 +543,16 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
         if (priceText == null || priceText.isBlank() || priceText.equals("R$ 0,00")) return;
         if (qtyText == null || qtyText.isBlank() || qtyText.equals("0")) return;
 
-        long priceCents = Money.textToCentsOrZero(priceText);
-        if (priceCents == 0) return;
-
-        String cleanQty = qtyText.trim().replaceAll("[^0-9]", "");
-        if (cleanQty.isEmpty()) return;
-
-        int quantity = Integer.parseInt(cleanQty);
-        if (quantity == 0) return;
-
-        long totalCents = priceCents * quantity;
-        double totalValue = totalCents / 100.0;
-        String formatted = String.format("%.2f", totalValue).replace('.', ',');
+        long totalCents;
+        try {
+            long priceCents = Money.textToCentsOrZero(priceText);
+            int quantity = parseQuantity(qtyText);
+            if (priceCents == 0 || quantity == 0) return;
+            totalCents = Math.multiplyExact(priceCents, quantity);
+        } catch (NumberFormatException | ArithmeticException refused) {
+            return; // runs while the user is still typing; the confirm validation reports the text
+        }
+        String formatted = BigDecimal.valueOf(totalCents, 2).toPlainString().replace('.', ',');
 
         investedValueField.clear();
         Platform.runLater(() -> {
@@ -611,7 +612,7 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
             try { indexCombo.setValue(IndexTypeEnum.valueOf(data.indexType())); } catch (Exception ignored) {}
         }
         if (data.indexPercentage() != null) {
-            indexPercentageField.setText(data.indexPercentage().toString());
+            indexPercentageField.setText(data.indexPercentage().toPlainString().replace('.', ','));
         }
         if (data.ticker() != null) {
             tickerField.setText(data.ticker());
@@ -669,13 +670,36 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
         if (!purchasePriceField.getText().isBlank() && !parsesAsMoney(purchasePriceField.getText())) {
             errors.add("Preço de compra inválido: " + purchasePriceField.getText().trim() + " (use algo como 35,50)");
         }
-        if (!isEdit && openingImport.isSelected()) {
-            boolean stockLike = typeCombo.getValue() == InvestmentTypeEnum.ACAO || !quantityField.getText().isBlank();
-            if (stockLike && quantityField.getText().trim().replaceAll("[^0-9]", "").isEmpty()) {
-                errors.add("Quantidade inteira é obrigatória para importar saldo de ação/FII");
-            }
+        checkRate(errors, profitabilityField, "Rentabilidade inválida", "13,75");
+        checkRate(errors, indexPercentageField, "Percentual do índice inválido", "110 ou 110,5");
+        try {
+            parseQuantity(quantityField.getText());
+        } catch (NumberFormatException e) {
+            errors.add("Quantidade inválida: " + quantityField.getText().trim()
+                    + " (use um número inteiro, como 1500 ou 1.500)");
+        }
+        if (!isEdit && openingImport.isSelected()
+                && typeCombo.getValue() == InvestmentTypeEnum.ACAO && quantityField.getText().isBlank()) {
+            errors.add("Quantidade inteira é obrigatória para importar saldo de ação/FII");
         }
         return errors;
+    }
+
+    private static void checkRate(java.util.List<String> errors, TextField field, String problem, String example) {
+        if (field.getText().isBlank()) return;
+        try {
+            Money.parseRate(field.getText());
+        } catch (NumberFormatException e) {
+            errors.add(problem + ": " + field.getText().trim() + " (use algo como " + example + ")");
+        }
+    }
+
+    /** Null when blank; otherwise a whole number, optionally with thousands dots. */
+    private static Integer parseQuantity(String text) {
+        if (text == null || text.isBlank()) return null;
+        String s = text.trim();
+        if (!WHOLE_QUANTITY.matcher(s).matches()) throw new NumberFormatException("Quantidade inválida: " + s);
+        return Integer.valueOf(s.replace(".", ""));
     }
 
     private static boolean parsesAsMoney(String text) {
@@ -710,7 +734,7 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
 
         BigDecimal profitability = null;
         if (!profitabilityField.getText().isBlank()) {
-            profitability = new BigDecimal(profitabilityField.getText().replace(",", "."));
+            profitability = Money.parseRate(profitabilityField.getText());
         }
 
         BigDecimal investedValue = null;
@@ -724,7 +748,7 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
 
         BigDecimal indexPerc = null;
         if (!indexPercentageField.getText().isBlank()) {
-            indexPerc = new BigDecimal(indexPercentageField.getText().replace(",", "."));
+            indexPerc = Money.parseRate(indexPercentageField.getText());
         }
 
         String ticker = tickerField.getText().isBlank() ? null : tickerField.getText().trim().toUpperCase();
@@ -735,11 +759,7 @@ public final class InvestmentTypeDialog extends Dialog<InvestmentTypeDialog.Inve
             purchasePrice = BigDecimal.valueOf(priceCents).divide(BigDecimal.valueOf(100));
         }
 
-        Integer quantity = null;
-        if (!quantityField.getText().isBlank()) {
-            String cleanQty = quantityField.getText().trim().replaceAll("[^0-9]", "");
-            if (!cleanQty.isEmpty()) quantity = Integer.parseInt(cleanQty);
-        }
+        Integer quantity = parseQuantity(quantityField.getText());
 
         String note = noteField.getText() == null || noteField.getText().isBlank() ? null : noteField.getText().trim();
         boolean importBalance = !isEdit && openingImport.isSelected();
