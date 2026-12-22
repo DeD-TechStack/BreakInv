@@ -958,7 +958,8 @@ public final class DiversificationPage implements ResponsivePage {
         String basisMode;
 
         if (rebalanceByTargetRadio.isSelected()) {
-            long targetPatrimony = getTargetPatrimony(currentPatrimony);
+            OptionalLong typedTarget = getTargetPatrimony(currentPatrimony);
+            long targetPatrimony = typedTarget.orElse(currentPatrimony);
             suggestions = ARCADiversificationStrategy.calculateSuggestionsByTarget(
                     currentPatrimony, targetPatrimony, currentData.valuesCents(), profile
             );
@@ -966,7 +967,8 @@ public final class DiversificationPage implements ResponsivePage {
             idealBase = aboveCurrent ? targetPatrimony : ARCADiversificationStrategy.calculateImpliedTarget(
                     currentPatrimony, currentData.valuesCents(), profile);
             basisMode = aboveCurrent ? "alvo informado"
-                    : "o alvo informado não supera o patrimônio; usa-se o alvo calculado por aporte";
+                    : typedTarget.isPresent() ? "o alvo informado não supera o patrimônio; usa-se o alvo calculado por aporte"
+                    : "o alvo informado não é um valor válido (use algo como 1234,56); usa-se o alvo calculado por aporte";
             impliedTargetBox.setVisible(false);
             impliedTargetBox.setManaged(false);
         } else {
@@ -1090,16 +1092,17 @@ public final class DiversificationPage implements ResponsivePage {
         return metric;
     }
 
-    private long getTargetPatrimony(long currentPatrimony) {
+    /** The typed target in cents, the current wealth when blank; empty when the text is not a valid amount. */
+    private OptionalLong getTargetPatrimony(long currentPatrimony) {
         String targetText = targetPatrimonyField.getText();
         if (targetText == null || targetText.trim().isEmpty()) {
-            return currentPatrimony;
+            return OptionalLong.of(currentPatrimony);
         }
 
         try {
-            return Money.textToCentsSafe(targetText);
-        } catch (Exception e) {
-            return currentPatrimony;
+            return OptionalLong.of(Money.textToCentsSafe(targetText));
+        } catch (IllegalArgumentException e) {
+            return OptionalLong.empty();
         }
     }
 

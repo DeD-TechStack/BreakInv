@@ -606,6 +606,56 @@ class DiversificationPageReadabilityTest {
         });
     }
 
+    private static final String INVALID_TARGET =
+            "o alvo informado não é um valor válido (use algo como 1234,56); usa-se o alvo calculado por aporte";
+
+    /** The basis text after the page is shown again with {@code typed} in the target field. */
+    private String basisFor(String typed) {
+        try {
+            TextField target = field("targetPatrimonyField");
+            target.setText(typed);
+            page.onShow(); drain();
+            Label basis = field("distributionBasisLabel");
+            return basis.getText();
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static String idealBaseOf(String basis) {
+        return basis.substring(basis.indexOf("Ideal: "), basis.indexOf(" — "));
+    }
+
+    @Test
+    void invalidTargetIsNamedAsInvalidAndKeepsTheFallbackCalculation() {
+        FxTestSupport.runAndWait(() -> {
+            page.onShow(); drain();
+            ToggleButton mode = field("rebalanceByTargetRadio");
+            mode.fire(); drain();
+            String blank = basisFor("");
+            assertTrue(blank.contains("não supera"), blank);
+            for (String typed : List.of("1,234.56", "1,2,3", "-")) {
+                String basis = basisFor(typed);
+                assertTrue(basis.contains(INVALID_TARGET), typed + ": " + basis);
+                assertFalse(basis.contains("não supera"), typed + ": " + basis);
+                assertEquals(idealBaseOf(blank), idealBaseOf(basis), typed);
+            }
+            assertEquals(blank, basisFor("   "), "a blank target keeps its text");
+            assertTrue(basisFor("900,00").contains("não supera"), "a valid low target keeps its text");
+        });
+    }
+
+    @Test
+    void targetWithAThousandsDotIsReadInReais() {
+        FxTestSupport.runAndWait(() -> {
+            page.onShow(); drain();
+            ToggleButton mode = field("rebalanceByTargetRadio");
+            mode.fire(); drain();
+            String basis = basisFor("1.500").replace('\u00a0', ' ');
+            assertTrue(basis.contains("Ideal: R$ 1.500,00 — alvo informado"), basis);
+        });
+    }
+
     @Test
     void unexplainedDifferenceIsNotClampedOrReportedAsConfirmedCash() {
         FxTestSupport.runAndWait(() -> {
