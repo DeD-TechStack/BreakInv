@@ -1,113 +1,8 @@
-# 📈 BreakInv
+# BreakInv
 
-Aplicação desktop em **Java + JavaFX** para **controle, análise e acompanhamento de investimentos**, com persistência local em **SQLite** e integração com a **BRAPI** (cotações e histórico de ativos) e com o **Banco Central do Brasil** (CDI, SELIC e IPCA).
+BreakInv é um aplicativo desktop, feito em Java e JavaFX, para registrar e analisar uma carteira de investimentos. Os dados ficam em um banco SQLite no próprio computador; cotações vêm da [BRAPI](https://brapi.dev/) e os índices CDI, SELIC e IPCA vêm do Banco Central do Brasil.
 
-Versão atual: **0.5.0**.
-
----
-
-## 📌 Visão geral
-
-O BreakInv organiza a carteira de investimentos em uma interface desktop: cadastro de ativos, movimentações, evolução patrimonial e análise de desempenho.
-
-A proposta é ser **local-first**: os dados ficam em um banco **SQLite** embarcado, sem backend próprio. As integrações externas só complementam a análise com dados de mercado e benchmarks; o uso principal não depende delas.
-
----
-
-## ✨ Principais recursos
-
-- Dashboard com visão consolidada da carteira
-- KPIs de patrimônio, lucro/prejuízo e evolução patrimonial
-- Snapshots diários para acompanhar a carteira ao longo do tempo
-- Extrato de investimentos com movimentações por período
-- Análise de diversificação do portfólio
-- Simulação de cenários de investimento
-- Ranking de ativos por desempenho
-- Análise de Ativo: consulta de ticker, indicadores e histórico de preços
-- Cadastro de tipos de investimento, com categoria, liquidez, índice de referência e, para ativos de bolsa, ticker, quantidade e preço de compra
-- Configuração do token da BRAPI, com teste de conexão, atualização automática de cotações ao abrir o app e escolha do intervalo conforme o plano
-- Atualização dos benchmarks CDI, SELIC e IPCA com um clique
-- Tela de boas-vindas na primeira execução, com a carteira vazia
-
----
-
-## 🧱 Tecnologias
-
-- **Java 21** e **JavaFX 21.0.10**
-- **Maven**
-- **SQLite** (`sqlite-jdbc`)
-- **OkHttp** e **Gson** para as chamadas HTTP
-- **Ikonli** (ícones Feather)
-- **CSS** próprio para o tema da interface
-- **JUnit 5**
-
----
-
-## 🏛️ Estrutura do projeto
-
-```text
-BreakInv/
-├── .github/workflows/release.yml   # Build e publicação dos instaladores por tag
-├── docs/release.md                 # Guia de release e instalação
-├── packaging/                      # Ícones e recursos dos instaladores (Windows e Linux)
-├── scripts/gen_icons.py            # Geração dos ícones a partir do SVG
-├── src/
-│   ├── main/
-│   │   ├── java/com/daniel/
-│   │   │   ├── core/               # Domínio, contratos e regras de negócio
-│   │   │   ├── infrastructure/     # APIs (BRAPI, BCB), persistência SQLite e configuração
-│   │   │   ├── main/               # Inicialização da aplicação (App)
-│   │   │   └── presentation/       # Shell, páginas, componentes e view models
-│   │   └── resources/              # Estilos (app.css) e ícone
-│   └── test/java/com/daniel/       # Testes automatizados
-├── LICENSE
-└── pom.xml
-```
-
----
-
-## 🖥️ Páginas da aplicação
-
-A navegação fica em uma barra lateral.
-
-| Item do menu | Descrição |
-| --- | --- |
-| Dashboard | Visão geral da carteira com KPIs, gráficos e comparativos |
-| Carteira | Cadastro dos tipos de investimento (página "Cadastrar Investimento") |
-| Diversificação | Distribuição patrimonial e concentração da carteira |
-| Análise | Consulta de ticker, métricas de mercado e histórico de preços |
-| Ranking | Destaques de ativos por desempenho |
-| Simulação | Projeção de cenários |
-| Extrato | Histórico e consolidação de movimentações e resultados |
-| Configurações | Token da BRAPI, intervalo de atualização, benchmarks do BCB e tela de boas-vindas |
-
----
-
-## 🌐 Integrações externas
-
-### BRAPI
-
-Fornece cotações, dados de mercado e histórico de preços. Exige um token gratuito, obtido em [brapi.dev](https://brapi.dev/) e informado em **Configurações**. Quando não consegue a cotação (falta de token ou de internet, por exemplo), o app usa o preço de compra.
-
-### Banco Central do Brasil (BCB)
-
-A API pública do BCB fornece as séries de CDI, SELIC e IPCA, usadas como benchmarks. O app converte as taxas para base anual e guarda o último valor em cache local.
-
----
-
-## 💾 Persistência de dados
-
-O banco SQLite é criado automaticamente na primeira execução, em:
-
-```text
-<pasta do usuário>/BreakInv/breakinv.db
-```
-
-Ele guarda os investimentos cadastrados, as transações, os fluxos entre investimentos, os snapshots de caixa e de investimentos e as configurações do app (token, intervalo de atualização e últimas taxas do BCB). Não há servidor próprio; as chamadas de rede são as consultas à BRAPI, que levam os tickers consultados e o seu token, e ao BCB.
-
----
-
-## 📦 Download e instalação
+## Download
 
 Versão publicada: [v0.5.0](https://github.com/DeD-TechStack/BreakInv/releases/tag/v0.5.0), de 17/03/2026. Não é preciso instalar Java.
 
@@ -132,62 +27,72 @@ O restante deste README descreve o `main`, que ainda usa o número 0.5.0. As pá
 - a atualização automática de cotações ligada por padrão (na v0.5.0, marque a opção em **Configurações**);
 - os ajustes visuais e o ícone próprio.
 
----
+## Recursos
 
-## ⚙️ Como executar a partir do código
+A navegação fica em uma barra lateral.
 
-### Pré-requisitos
+| Página | O que faz |
+| --- | --- |
+| Dashboard | Patrimônio total, lucro acumulado, comparação com o CDI, distribuição da carteira, maiores altas e desempenho contra CDI, SELIC, IPCA ou IBOVESPA |
+| Carteira | Cadastro e venda de investimentos, com categoria, liquidez, índice de referência e, para ativos de bolsa, ticker, quantidade e preço de compra |
+| Diversificação | Distribuição atual contra o modelo ARCA ou percentuais próprios, com sugestão de aportes para equilibrar sem vender |
+| Análise | Consulta de um ticker, com indicadores de mercado e histórico de preços |
+| Ranking | Variação do dia, rentabilidade acumulada e média móvel dos ativos com ticker |
+| Simulação | Projeção por taxa fixa, percentual de CDI, SELIC ou IPCA, modalidade híbrida ou ticker |
+| Extrato | Compras e vendas por período, total de aportes, lucro acumulado e patrimônio |
+| Configurações | Token da BRAPI com teste de conexão, atualização de cotações, índices do Banco Central e tela de boas-vindas |
 
-- **JDK 21**
-- **Maven**
+O aplicativo também guarda um registro diário da carteira, usado para mostrar a evolução ao longo do tempo.
 
-### Desenvolvimento
+## Dados e integrações
 
-```bash
-mvn clean javafx:run
+O banco é criado na primeira execução, fora da pasta de instalação:
+
+```text
+<pasta do usuário>/BreakInv/breakinv.db
 ```
 
-### Testes
+Ele guarda investimentos, transações, registros diários e configurações. Não há servidor próprio nem conta de usuário. As chamadas de rede do aplicativo são:
 
-```bash
-mvn test
+- **BRAPI** (`brapi.dev`): cotações, dados de mercado e histórico. Os pedidos levam os tickers consultados e o seu token. O token é gratuito e informado em **Configurações**.
+- **Banco Central** (`api.bcb.gov.br`): séries de CDI, SELIC e IPCA, convertidas para taxas anuais.
+
+## Tecnologias
+
+Java 21, JavaFX 21.0.10, Maven, SQLite (`sqlite-jdbc`), OkHttp, Gson, Ikonli (ícones Feather), CSS próprio e JUnit 5.
+
+## Estrutura do projeto
+
+```text
+BreakInv/
+├── .github/workflows/release.yml   # Instaladores gerados a partir de tags
+├── docs/release.md                 # Guia de release e instalação
+├── packaging/                      # Ícones dos instaladores
+├── scripts/gen_icons.py            # Geração dos ícones
+├── src/main/java/com/daniel/
+│   ├── core/                       # Domínio, contratos e regras de negócio
+│   ├── infrastructure/             # APIs, persistência SQLite e configuração
+│   ├── main/                       # Inicialização (App)
+│   └── presentation/               # Telas, componentes e view models
+├── src/main/resources/             # Estilos e ícone
+├── src/test/java/                  # Testes automatizados
+└── pom.xml
 ```
 
-### Build
+## Como executar a partir do código
+
+É preciso ter **JDK 21** e **Maven**.
 
 ```bash
-mvn clean package
+mvn clean javafx:run   # executa o aplicativo
+mvn test               # roda os testes
+mvn clean package      # gera target/breakinv-0.5.0.jar, com as dependências
 ```
 
-O `package` gera um JAR único com as dependências em `target/` (`breakinv-<versão>.jar`).
+Executado assim, o aplicativo usa o mesmo banco da versão instalada.
 
----
+Ao receber uma tag `vX.Y.Z`, o GitHub Actions gera o MSI e o DEB com `jpackage`, calcula o SHA256 de cada um e publica a release. O [guia de release](docs/release.md) (em inglês) detalha a instalação e a verificação.
 
-## 🚀 Releases
+## Licença
 
-Os instaladores são gerados pelo GitHub Actions quando uma tag no formato `vX.Y.Z` é enviada: o workflow compila o JAR, monta um runtime com `jlink`, empacota com `jpackage` (MSI no Windows, DEB no Linux), calcula os checksums SHA256 e publica tudo na release.
-
----
-
-## 🧠 Objetivo do projeto
-
-Projeto de portfólio, voltado a:
-
-- desenvolvimento desktop com **JavaFX**
-- organização em camadas (domínio, infraestrutura, apresentação)
-- persistência local com **SQLite**
-- consumo de APIs com **OkHttp** e **Gson**
-- regras de negócio do contexto de investimentos
-- interface rica em dados, gráficos e indicadores
-
----
-
-## 📌 Status
-
-O BreakInv está em evolução contínua, com foco em refinamento visual, melhoria da experiência de uso, evolução das análises da carteira e das integrações de mercado.
-
----
-
-## 📄 Licença
-
-Licenciado sob a **MIT License**. Veja o arquivo `LICENSE`.
+[MIT](LICENSE).
