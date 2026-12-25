@@ -87,7 +87,7 @@ A navegação fica em uma barra lateral.
 
 ### BRAPI
 
-Fornece cotações, dados de mercado e histórico de preços. Exige um token gratuito, obtido em [brapi.dev](https://brapi.dev/) e informado em **Configurações**. Sem token, o app usa o preço de compra como referência para as cotações.
+Fornece cotações, dados de mercado e histórico de preços. Exige um token gratuito, obtido em [brapi.dev](https://brapi.dev/) e informado em **Configurações**. Quando não consegue a cotação (falta de token ou de internet, por exemplo), o app usa o preço de compra.
 
 ### Banco Central do Brasil (BCB)
 
@@ -103,20 +103,34 @@ O banco SQLite é criado automaticamente na primeira execução, em:
 <pasta do usuário>/BreakInv/breakinv.db
 ```
 
-Ele guarda os investimentos cadastrados, as transações, os fluxos entre investimentos, os snapshots de caixa e de investimentos e as configurações do app (token, intervalo de atualização e últimas taxas do BCB). Nenhum dado da carteira é enviado a servidores externos; as únicas chamadas de rede são as consultas à BRAPI e ao BCB.
+Ele guarda os investimentos cadastrados, as transações, os fluxos entre investimentos, os snapshots de caixa e de investimentos e as configurações do app (token, intervalo de atualização e últimas taxas do BCB). Não há servidor próprio; as chamadas de rede são as consultas à BRAPI, que levam os tickers consultados e o seu token, e ao BCB.
 
 ---
 
 ## 📦 Download e instalação
 
-Os instaladores ficam na página de **Releases** do repositório:
+Versão publicada: [v0.5.0](https://github.com/DeD-TechStack/BreakInv/releases/tag/v0.5.0), de 17/03/2026. Não é preciso instalar Java.
 
-| Plataforma | Arquivo |
+| Plataforma | Instalador |
 | --- | --- |
-| Windows 10/11 (x64) | `BreakInv-<versão>-windows-x64.msi` |
-| Linux Debian/Ubuntu (amd64) | `BreakInv-<versão>-linux-amd64.deb` |
+| Windows 10/11 (x64) | [BreakInv-0.5.0.msi](https://github.com/DeD-TechStack/BreakInv/releases/download/v0.5.0/BreakInv-0.5.0.msi) |
+| Linux Debian/Ubuntu (amd64) | [breakinv_0.5.0_amd64.deb](https://github.com/DeD-TechStack/BreakInv/releases/download/v0.5.0/breakinv_0.5.0_amd64.deb) |
 
-Cada release traz o arquivo `.sha256` de cada instalador. O instalador do Windows não é assinado, então o SmartScreen pode exibir um aviso na primeira execução. O passo a passo está no [guia de release](docs/release.md).
+**Aviso do SmartScreen:** o instalador do Windows não é assinado, então o Windows pode bloquear a primeira execução. Se você baixou o arquivo desta página, clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+No Linux, instale com `sudo apt install ./breakinv_0.5.0_amd64.deb`.
+
+A v0.5.0 não traz arquivos `.sha256`. Para conferir o download, compare o hash do arquivo com o SHA256 que o GitHub mostra na página da release.
+
+### O que mudou no código depois da v0.5.0
+
+O restante deste README descreve o `main`, que ainda usa o número 0.5.0. As páginas do aplicativo são as mesmas, mas o instalador publicado **não** tem, entre outras mudanças:
+
+- a correção que impede o primeiro registro da carteira de contar como lucro;
+- o arredondamento dos valores para o centavo mais próximo;
+- a remoção de uma estimativa indevida do IBOVESPA quando falta o histórico;
+- a atualização automática de cotações ligada por padrão (na v0.5.0, marque a opção em **Configurações**);
+- os ajustes visuais e o ícone próprio.
 
 ---
 
