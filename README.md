@@ -57,6 +57,16 @@ Ele guarda investimentos, transações, registros diários e configurações. N�
 - **BRAPI** (`brapi.dev`): cotações, dados de mercado e histórico. Os pedidos levam os tickers consultados e o seu token. O token é gratuito e informado em **Configurações**.
 - **Banco Central** (`api.bcb.gov.br`): séries de CDI, SELIC e IPCA, convertidas para taxas anuais.
 
+## Limites
+
+- Sem cotação (falta de token ou de internet, por exemplo), o valor de um ativo com ticker é calculado pelo preço de compra.
+- A quantidade de um ativo com ticker é um número inteiro.
+- O valor de um investimento com rentabilidade anual informada é uma estimativa: juros compostos, contando apenas meses completos.
+- O registro diário só é feito quando o aplicativo é usado; dias sem abrir ficam sem registro.
+- Não há exportação, importação nem backup pelo aplicativo. Para guardar uma cópia, feche o app e copie o `breakinv.db`.
+- O token da BRAPI fica salvo no banco sem criptografia.
+- Não há instalador para macOS.
+
 ## Tecnologias
 
 Java 21, JavaFX 21.0.10, Maven, SQLite (`sqlite-jdbc`), OkHttp, Gson, Ikonli (ícones Feather), CSS próprio e JUnit 5.
